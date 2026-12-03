@@ -156,4 +156,8 @@ Before using this pattern with real users, add representative positive and negat
 
 `.env.example` documents provider settings; the application does **not** automatically load `.env` files. Set environment variables explicitly before starting the server. Local mode needs no credentials.
 
+## Apply the checks to your own RAG system
+
+Start with two questions: one that your documents clearly answer and one that they don’t. Check whether the answer is supported by the retrieved text before treating a citation as a pass. The [production RAG checklist](https://uzairkhatri.com/insights/rag-production-checklist/) turns that exercise into a review for retrieval, evaluation, and failure handling. The [reference case study](https://uzairkhatri.com/work/production-rag/) explains what the synthetic results do and do not prove.
+
 Built by [Uzair Khatri](https://uzairkhatri.com). Licensed under [MIT](LICENSE).
