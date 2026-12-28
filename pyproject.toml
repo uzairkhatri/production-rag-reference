@@ -13,6 +13,7 @@ authors = [{name = "Uzair Khatri"}]
 dependencies = ["fastapi>=0.115,<1","uvicorn>=0.30,<1","pydantic>=2.8,<3"]
 
 [project.optional-dependencies]
+semantic = ["onnxruntime>=1.18,<2", "tokenizers>=0.22,<0.23", "numpy>=1.26,<3"]
 dev = ["pytest>=8,<9", "httpx>=0.27,<1", "openai>=1.50,<3"]
 openai = ["openai>=1.50,<3"]
 

@@ -15,7 +15,19 @@ After installation, run `python -m scripts.replay` from the repository root and 
 
 ![Replay of a refusal, a supported response and a retrieval failure](docs/assets/replay.gif)
 
-## Does it generalize?
+## When should the system decline?
+
+[Try the optional local QA model](docs/semantic.md) for short factual answers. We compared both generators on 1,000 SQuAD 2.0 questions with the corresponding paragraph supplied.
+
+| Decision | Default excerpts | Local QA model |
+| --- | ---: | ---: |
+| Unsupported questions declined | 29/500 | 407/500 |
+| Supported questions receiving text | 473/500 | 455/500 |
+| Median generation time on the test CPU | 0.017 ms | 37.2 ms |
+
+The model exactly matched a reference on 395 of 500 supported questions. With retrieval on our engineering fixtures it returned text for only 12 of 26 answerable questions. The excerpt generator remains the default. [Review individual decisions](evals/semantic-decisions.csv).
+
+### Earlier exploratory sample
 
 The current generator declined 14/14 unsupported questions in our local suites and **0/6 on a separate public sample** with the original paragraphs supplied. A stricter overlap filter also blocked five supported examples, so it remains experimental. [Reproduce the external check](docs/external-check.md).
 
