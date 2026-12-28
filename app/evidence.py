@@ -1,6 +1,6 @@
 """Conservative English value-presence checks, not semantic entailment."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 from .retrieval import Hit, tokens
@@ -109,7 +109,8 @@ def select_evidence(question: str, hits: list[Hit], max_words: int) -> EvidenceS
             continue
         words = hit.chunk.text.split()[:remaining]
         if words:
-            passages.append(EvidencePassage(hit, " ".join(words)))
+            body = " ".join(words)
+            passages.append(EvidencePassage(replace(hit, evidence_text=body), body))
             remaining -= len(words)
     if not passages:
         return EvidenceSelection((), "no_positive_context")

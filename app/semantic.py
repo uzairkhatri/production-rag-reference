@@ -1,4 +1,5 @@
 """Opt-in local RoBERTa QA. The default generator has no model dependencies."""
+from dataclasses import replace
 from pathlib import Path
 
 from .evidence import ABSTENTION
@@ -72,7 +73,7 @@ class SemanticGenerator:
             margin, answer = self.score(question, context)
             if margin > best_margin and answer and answer in context:
                 best_margin = margin
-                result = Generated(answer, (hit,), "semantic_span")
+                result = Generated(answer, (replace(hit, evidence_text=answer),), "semantic_span")
             elif not result.used:
                 result = Generated(ABSTENTION, (), "semantic_null")
         return result

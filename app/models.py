@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 class DocumentIn(BaseModel):
     id: str = Field(min_length=1)
@@ -6,8 +6,16 @@ class DocumentIn(BaseModel):
     text: str = Field(min_length=1)
     source: str = Field(min_length=1)
 
+    @field_validator("id", "title", "text", "source")
+    @classmethod
+    def nonblank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Document fields must contain text")
+        return value
+
+
 class QueryIn(BaseModel):
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, pattern=r"\S")
     top_k: int = Field(default=4, ge=1, le=20)
 
 class Citation(BaseModel):

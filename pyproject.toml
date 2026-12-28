@@ -22,4 +22,5 @@ openai = ["openai>=1.50,<3"]
 packages = ["app"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]

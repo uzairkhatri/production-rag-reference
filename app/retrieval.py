@@ -1,7 +1,8 @@
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from threading import RLock
 from .ingestion import Chunk
 
 WORD = re.compile(r"[a-zA-Z0-9_]+")
@@ -13,20 +14,30 @@ def tokens(text: str) -> list[str]:
 class Hit:
     chunk: Chunk
     score: float
+    # Generation can narrow the evidence without changing retrieval identity.
+    evidence_text: str | None = field(default=None, compare=False)
+
+    @property
+    def evidence(self) -> str:
+        return self.chunk.text if self.evidence_text is None else self.evidence_text
 
 class InMemoryHybridRetriever:
     """Local deterministic retriever.
 
-    v0.1 combines lexical overlap and cosine similarity over hashed token
+    v0.1 combines lexical overlap and cosine similarity over token-frequency
     vectors. The interface is deliberately replaceable by a production
     vector/keyword backend without changing the API layer.
     """
     def __init__(self) -> None:
-        self._chunks: list[Chunk] = []
+        self._chunks: tuple[Chunk, ...] = ()
+        self._lock = RLock()
 
     def add(self, chunks: list[Chunk]) -> None:
-        known = {c.id for c in chunks}
-        self._chunks = [c for c in self._chunks if c.id not in known] + chunks
+        """Replace all chunks for each supplied document in a single snapshot."""
+        replaced = {c.document_id for c in chunks}
+        with self._lock:
+            retained = tuple(c for c in self._chunks if c.document_id not in replaced)
+            self._chunks = retained + tuple(chunks)
 
     @staticmethod
     def _cosine(a: Counter, b: Counter) -> float:
@@ -39,7 +50,9 @@ class InMemoryHybridRetriever:
         q = Counter(tokens(query))
         qset = set(q)
         hits = []
-        for chunk in self._chunks:
+        with self._lock:
+            snapshot = self._chunks
+        for chunk in snapshot:
             ct = Counter(tokens(chunk.text))
             lexical = len(qset.intersection(ct)) / max(1, len(qset))
             semantic_proxy = self._cosine(q, ct)

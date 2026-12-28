@@ -126,7 +126,7 @@ def create(*, encoder=None, generator=None, provider=None, dimensions=384):
                 generation.set_attribute("rag.citations", len(result.used))
             citations = [Citation(document_id=h.chunk.document_id, title=h.chunk.title,
                                   source=h.chunk.source, chunk_id=h.chunk.id,
-                                  excerpt=h.chunk.text[:240]) for h in result.used]
+                                  excerpt=h.evidence[:240]) for h in result.used]
             words = sum(len(h.chunk.text.split()) for h in hits)
             return QueryOut(answer=result.text, citations=citations, trace_id=trace_id,
                             retrieved=len(hits), estimated_input_tokens=estimate_usage(words).estimated_input_tokens)

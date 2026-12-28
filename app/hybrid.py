@@ -106,7 +106,12 @@ class HybridGenerator:
                 return result
             refs = []
             for hit in result.used:
-                sources.setdefault(hit.chunk.id, hit)
+                previous = sources.get(hit.chunk.id)
+                if previous is None:
+                    sources[hit.chunk.id] = hit
+                elif hit.evidence not in previous.evidence:
+                    sources[hit.chunk.id] = replace(
+                        previous, evidence_text=previous.evidence + " … " + hit.evidence)
                 refs.append(f"[{list(sources).index(hit.chunk.id) + 1}]")
             answers.append(" ".join(refs) + " " + result.text)
         return Generated("\n".join(answers), tuple(sources.values()), "compound_evidence")

@@ -9,6 +9,8 @@ Ingest a document, retrieve and rerank its chunks, return source citations, and 
 
 This demonstrates **production-oriented design decisions**, not a production-ready deployment. Its default generator copies retrieved text; it is not an LLM.
 
+[Engineering review and verification limits](docs/engineering-review.md)
+
 ## Persistent tenant API
 
 [Run the authenticated API](docs/tenant.md) with embedded Qdrant, local MiniLM embeddings, separate tenant collections and OpenTelemetry. The Compose file starts this service on loopback. The original `app.main` demo remains unauthenticated and in memory.
@@ -133,13 +135,13 @@ Labelled queries -> retrieval + reranking -> Recall@5 / MRR -> CI gate
 | Boundary | Current implementation | Deliberate tradeoff |
 | --- | --- | --- |
 | Ingestion | Word chunks with overlap and source metadata | Text payloads only; no PDF loader or ingestion queue |
-| Retrieval | Token overlap plus cosine similarity over token-frequency vectors | Deterministic; no dense embeddings or semantic search |
-| Reranking | Lexical overlap with chunk title and text | No learned reranker or extra model dependency |
+| Retrieval | Token overlap plus cosine similarity over token-frequency vectors | The default is deterministic. Optional MiniLM and fusion modes require model files |
+| Reranking | Lexical overlap with chunk title and text | Optional cross-encoder adds CPU latency |
 | Local generation | Concatenated source excerpts, limited by a word budget | Exercises the contract without model quality or API cost |
-| Optional generation | OpenAI adapter behind the generator interface | Separate installation and credentials; offline tests use a fake client |
-| Evaluation | 10 synthetic documents and 24 labelled questions, with per-case regression floors | Exercises competing evidence and failure cases; not a production accuracy benchmark |
+| Optional generation | Local semantic and hybrid modes, plus an OpenAI adapter | Only the OpenAI adapter needs provider credentials |
+| Evaluation | Two regression suites with 40 questions and per-case floors | Exercises competing evidence and failure cases; not a production accuracy benchmark |
 
-The name `InMemoryHybridRetriever` refers to the two lexical scoring signals above, not a vector database. Interfaces live in [app/ports.py](app/ports.py); composition is in [app/service.py](app/service.py) and [app/factory.py](app/factory.py). Replacing retrieval or reranking requires code changes, not an environment switch.
+The name `InMemoryHybridRetriever` refers to the two lexical scoring signals above, not a vector database. Interfaces live in [app/ports.py](app/ports.py); composition is in [app/service.py](app/service.py) and [app/factory.py](app/factory.py). Set `RAG_SEARCH` to select a [search backend](docs/search.md) for the demo API.
 
 ## Verify it
 
@@ -173,13 +175,13 @@ Tests cover metrics, invalid fixtures, threshold validation, baseline compatibil
 
 ## Limits to understand before deployment
 
-- **Not a hosted service:** no authentication, tenant isolation, rate limits, durable storage, or document deletion API. Keep the demo bound to loopback. Multiple workers do not share an index.
+- **Default demo API** — `app.main` has no authentication, tenant isolation, rate limits, durable storage or document deletion API. Keep the demo bound to loopback. Multiple workers do not share an index.
 - **Citations are metadata, not factual verification:** a cited chunk does not prove each claim follows from it. Mixed relevant and irrelevant chunks can both enter the answer. Token-overlap grounding is only a heuristic.
 - **Abstention remains heuristic:** English numeric/version requests get a value-presence check, not semantic verification. Unrecognized forms retain lexical behavior. Unsupported questions can still receive text; supported questions with unfamiliar wording can be rejected.
-- **Budgets are approximate:** token usage is estimated from words before filtering/trimming, not measured provider usage. Both generators now check and use word-bounded source text, but this is not a model-token limit, full-prompt limit, or spending cap.
-- **Observability is a starting point:** trace IDs and logging calls exist; log formatting, export, dashboards, and distributed tracing are not configured.
+- **Budgets are approximate:** token usage is estimated from words before filtering/trimming, not measured provider usage. The word budget does not enforce provider token or spending limits.
+- **Observability** — The demo uses trace IDs and logs. The separate tenant API supports optional OpenTelemetry export.
 - **Provider behavior needs deployment testing:** offline tests do not validate live output, billing, timeouts, or every SDK error/retry path.
-- **Updates need care:** re-ingesting an ID replaces matching chunk IDs, but shorter replacements can leave old trailing chunks behind. Restart the demo for a clean index.
+- **Document updates** — Ingesting an existing document ID replaces all its chunks. Submit the full replacement in one request.
 
 Before using this pattern with real users, add representative positive and negative evaluation cases, persistent access-controlled retrieval, bounded resource usage, and application-specific security and failure tests.
 
