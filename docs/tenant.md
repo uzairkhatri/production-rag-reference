@@ -52,14 +52,36 @@ The non-root container uses UID 10001. File-backed Compose secrets can retain ho
 
 The API maps bearer tokens to preconfigured collections before reading or writing. A single document point stores all chunk vectors and text, so a shorter replacement overwrites the previous point. Qdrant ranks documents by maximum chunk cosine similarity. The service then selects the highest-scoring positive chunks across those documents. Database operations are serialized in the process. Do not change the embedding model for an existing index without reindexing.
 
-The API uses local excerpt generation unless configured for semantic or hybrid generation with local QA files. It does not use the demo search switches. Requests to `/documents` and `/query` require authentication. The health route reports liveness without credentials. Before external exposure, provide TLS termination, request size and rate limits, managed identity, encrypted storage and operational recovery procedures.
+The API uses local excerpt generation unless configured for semantic or hybrid generation with local QA files. It does not use the demo search switches. Requests to `/documents` and `/query` require authentication. The health route reports liveness without credentials. Before external exposure, provide TLS termination, upstream connection limits, managed identity, encrypted storage and operational recovery procedures.
 
 Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to an authorized OTLP HTTP endpoint including `/v1/traces` to export spans. Without that setting the app installs no span exporter. Incoming W3C trace context links request and child spans. Successful data requests return `X-Trace-Id`. Application span attributes record counts and omit credentials, tenant names, queries and documents. Trace IDs supplied by callers are for correlation only. Configure sampling for your deployment.
 
+## Process limits
+
+| Variable | Default | Scope |
+| --- | ---: | --- |
+| RAG_MAX_BODY_BYTES | 524288 | Raw POST bytes before JSON parsing, including streamed bodies |
+| RAG_REQUESTS_PER_MINUTE | 600 | Refill rate per tenant |
+| RAG_BURST | 100 | Initially available requests per tenant |
+| RAG_MAX_INFLIGHT | 8 | Concurrent operations per tenant |
+| RAG_MAX_TOTAL_INFLIGHT | 16 | Concurrent operations per worker |
+
+All values must be positive integers. Uploads and queries share the same tenant allowance. An oversized body returns HTTP 413. Rate and concurrency refusals return HTTP 429 with a Retry-After header. Admission occurs after authentication and input validation. The health endpoint consumes no quota. Buckets reset on restart. These process-local limits do not control total storage, client connection count or incoming traffic before requests reach the app.
+
 ## Verification
 
-Run `python -m pytest -q tests/test_tenant.py` to exercise missing credentials, duplicate credentials, spoofed tenant fields, shorter replacements, failed embedding batches, concurrent reads and writes, restart behavior and OTLP export to a loopback receiver.
+Run `python -m pytest -q tests/test_tenant.py tests/test_limits.py` to check authentication, replacement, concurrency, quota refill, streamed body rejection, exception cleanup and trace export to a loopback receiver.
 
-With the embedding directory configured, run `python -m scripts.tenant_load --requests 500 --workers 16`. It creates temporary credentials and storage, seeds two documents in separate tenants with the same ID, restarts a real Uvicorn process, checks each tenant and runs concurrent HTTP queries. It validates the answer, citation source and trace ID uniqueness. No user database is touched.
+With the embedding directory configured, run the following from the repository root.
 
-One run verified 500 responses and 500 distinct trace IDs. Median latency was 24.1 ms, p95 was 37.4 ms and throughput was about 631 requests per second. These are loopback observations with one short document per tenant, repeated questions, a warm model, no external exporter and no paid generation. They do not predict larger deployments or prove isolation against every failure mode.
+```bash
+python -m scripts.tenant_load --per-tenant 500 --requests 1000 --workers 16
+```
+
+The script creates separate temporary credentials and storage. It ingests 500 short synthetic documents per tenant using identical IDs across tenants. It restarts Uvicorn, warms both tenants, issues one lookup per document and checks answers, citations, source ownership and unique trace IDs. It reopens Qdrant after server shutdown to verify collection counts. The test reserves a burst of 1,504 tokens per tenant and raises each concurrency cap to 16, isolating retrieval performance from throttling.
+
+[Recorded results](../evals/tenant-load.json) show 1,000 expected top results, 1,000 distinct trace IDs and 500 persisted points in each collection. Median latency was 230 ms, p95 was 289 ms and throughput was 69.1 queries per second. This is one loopback run with title-matching questions, a warm MiniLM encoder, local excerpt generation and no external exporter. Each query searches one 500-document tenant collection. It measures neither general question-answer accuracy nor capacity on longer documents. The earlier 631 requests per second result used only one document per tenant.
+
+### Container check
+
+With Docker Compose v2 available, port 8000 free and `RAG_EMBED_DIR` set, run `python scripts/compose_smoke.py`. This builds a disposable Compose project, writes the same ID to two tenant collections, recreates the container, checks both responses and removes only that random project and its test volume. It uses temporary credentials and disables external trace export.

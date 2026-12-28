@@ -162,3 +162,18 @@ def test_failed_replacement_preserves_previous_version(setup, monkeypatch):
             assert failed.status_code == 500
         result = client.post("/query", json=QUESTION, headers=headers("red")).json()
         assert result["answer"] == "original"
+
+
+def test_quota_shared_by_routes_and_scoped_by_tenant(setup, monkeypatch):
+    factory, _ = setup
+    monkeypatch.setenv("RAG_BURST", "1")
+    monkeypatch.setenv("RAG_REQUESTS_PER_MINUTE", "1")
+    monkeypatch.setenv("RAG_MAX_BODY_BYTES", "256")
+    with TestClient(factory()) as client:
+        oversized = client.post("/documents", json=doc("x" * 300), headers=headers("red"))
+        assert oversized.status_code == 413
+        client.post("/documents", json=doc("test"), headers=headers("red")).raise_for_status()
+        blocked = client.post("/query", json=QUESTION, headers=headers("red"))
+        assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
+        assert client.get("/health").status_code == 200
+        assert client.post("/query", json=QUESTION, headers=headers("blue")).status_code == 200

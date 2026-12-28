@@ -15,7 +15,7 @@ This demonstrates **production-oriented design decisions**, not a production-rea
 
 [Run the authenticated API](docs/tenant.md) with embedded Qdrant, local MiniLM embeddings, separate tenant collections and OpenTelemetry. The Compose file starts this service on loopback. The original `app.main` demo remains unauthenticated and in memory.
 
-A local restart test verified 500/500 responses with 16 clients using two tenants and the same document ID. This measures a tiny test workload. [Review the test and its limits](docs/tenant.md#verification).
+After a process restart, 16 local clients queried 1,000 synthetic documents across two tenants. All 1,000 first results matched the expected document and tenant. Median response time was 230 ms, p95 was 289 ms and throughput was 69 requests per second. The queries repeat document titles and the benchmark raises the rate limit. [Review the workload and its limits](docs/tenant.md#verification).
 
 ## Compare search backends
 

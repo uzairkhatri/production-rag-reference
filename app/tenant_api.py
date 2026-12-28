@@ -18,6 +18,7 @@ from .dense import Encoder
 from .factory import build_generator
 from .models import Citation, DocumentIn, QueryIn, QueryOut
 from .persistent import TenantIndex
+from .limits import Admission, BodyLimit, positive
 
 
 def read_keys(path):
@@ -71,6 +72,8 @@ def create(*, encoder=None, generator=None, provider=None, dimensions=384):
                 provider.shutdown()
 
     app = FastAPI(title="Tenant RAG", lifespan=lifespan)
+    admission = Admission()
+    app.add_middleware(BodyLimit, maximum=positive("RAG_MAX_BODY_BYTES", 524288))
     scheme = HTTPBearer(auto_error=False)
 
     def authorize(credentials: HTTPAuthorizationCredentials | None = Depends(scheme)):
@@ -105,7 +108,7 @@ def create(*, encoder=None, generator=None, provider=None, dimensions=384):
             raise HTTPException(422, "Document ID and body must contain text")
         if len(document.text) > 100000 or len(document.title) > 500:
             raise HTTPException(413, "Document exceeds the ingestion limit")
-        with span("rag.ingest", request) as current:
+        with admission.slot(tenant), span("rag.ingest", request) as current:
             count = app.state.index.ingest(tenant, document)
             current.set_attribute("rag.chunks", count)
             response.headers["X-Trace-Id"] = format(current.get_span_context().trace_id, "032x")
@@ -115,7 +118,7 @@ def create(*, encoder=None, generator=None, provider=None, dimensions=384):
     def ask(payload: QueryIn, request: Request, response: Response, tenant: str = Depends(authorize)):
         if not payload.question.strip() or len(payload.question.encode()) > 2048:
             raise HTTPException(422, "Expected a nonblank question within 2048 bytes")
-        with span("rag.query", request) as current:
+        with admission.slot(tenant), span("rag.query", request) as current:
             trace_id = format(current.get_span_context().trace_id, "032x")
             response.headers["X-Trace-Id"] = trace_id
             with span("rag.retrieve") as retrieval:
