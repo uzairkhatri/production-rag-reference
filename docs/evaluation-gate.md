@@ -31,7 +31,7 @@ The report includes category-level retrieval scores, ranked document/chunk IDs, 
 
 ## Known gaps are not hidden
 
-The historical [results](evaluation-results.md) included two paraphrase failures and five unsupported questions answered. The [value evidence guard](evidence-check.md) fixes four of those unsupported cases; the loan-policy question and retrieval weaknesses remain. The additional suite retains unsupported owner-name and backup-location failures. Baselines record current behavior, not deployment approval. Only four abstention flags in the original baseline were strengthened; no fixture labels or retrieval floors were weakened.
+Both suites now reject all labelled unsupported examples. The latest change strengthens the loan, owner and backup-location baseline flags. The original two retrieval weaknesses remain. No questions, labels or retrieval thresholds changed.
 
 For a strict unsupported-question gate:
 
@@ -39,7 +39,7 @@ For a strict unsupported-question gate:
 .\.venv\Scripts\python.exe scripts/run_eval.py --baseline evals/baseline.json --min-abstention 1 --output reports/strict.json
 ```
 
-This still exits **1**, because 5 of 6 unsupported questions are rejected, not all six. A future fix should improve the remaining decision without breaking supported cases. Never remove difficult questions merely to obtain a green check.
+This exits **0** on both current suites. A new unsupported answer will fail the gate. Never remove difficult questions merely to obtain a green check.
 
 ## Review and update a baseline
 

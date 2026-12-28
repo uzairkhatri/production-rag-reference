@@ -119,3 +119,21 @@ def test_api_returns_no_citations_for_missing_value_then_answers_with_evidence(m
         supported = client.post("/query", json=query).json()
         assert "2.7.1" in supported["answer"]
         assert supported["citations"][0]["document_id"] == "orion"
+
+
+@pytest.mark.parametrize("question,positive,negative", [
+    ("What credit score guarantees loan approval?",
+     "A credit score of 750 guarantees loan approval.",
+     "A credit score of 750 does not guarantee loan approval."),
+    ("What is the name of the Atlas service owner?",
+     "The Atlas service owner is Sana Ali.",
+     "Atlas service owner is unknown. Sana Ali manages billing."),
+    ("Which countries host Atlas customer backups?",
+     "Atlas customer backups are hosted in Germany.",
+     "Atlas customer backups may be hosted in Germany."),
+])
+def test_specific_fact_requests(question, positive, negative):
+    generate = ExtractiveGenerator().generate
+    assert generate(question, [hit(positive)], 100).text == positive
+    assert not generate(question, [hit(negative)], 100).used
+    assert not generate(question, [hit(positive)], 3).used

@@ -1,6 +1,6 @@
 # Value evidence guard
 
-This is a narrow, offline check for some English factual questions, **not a semantic answerability model**. It prevents recognizable numeric/version questions from receiving unrelated source text when a matching value is missing. It does not solve the remaining unsupported-name, location, or policy questions.
+This is a narrow, offline check for some English factual questions, **not a semantic answerability model**. It prevents recognizable numeric/version questions from receiving unrelated source text when a matching value is missing. Additional patterns look for two capitalized owner-name words, a capitalized hosting location or a three-digit credit score in subject-matched text. These checks can mistake organizations for countries or people, and can miss unfamiliar phrasing. They do not verify policy truth.
 
 ## How it works
 
@@ -18,6 +18,10 @@ The internal `Generated.evidence_reason` is recorded in benchmark JSON and appli
 
 ## Measured results
 
+The current guard rejects 6/6 and 8/8 unsupported questions while returning text for 18/18 and 8/8 answerable questions. The two retrieval failures remain. Tests include affirmative, negated or uncertain, and truncated examples for each added pattern.
+
+### Previous value-only guard
+
 Before measurements use the actual extractive generator from commit `e3338d1`, with identical corpus, questions, retrieval, reranking, and word budget for each before/after pair. No real model provider was called.
 
 | Measure | Before | After |
@@ -33,7 +37,7 @@ The original corpus and all 24 original questions are unchanged. Only four origi
 
 The additional suite contains numeric facts as positive controls, differently worded questions, a document full of unrelated numbers, and six missing-value questions. It also includes unsupported name/location questions that still fail. These are newly authored regression cases, **not an independently held-out validation set**. A 75% lexical subject threshold is an explicit heuristic, not a calibrated probability.
 
-## Remaining failures and limits
+### Previous failures and limits
 
 - The original loan-policy question still receives irrelevant text. The additional service-owner and backup-location questions also still receive text because these are not recognized value requests.
 - The two original retrieval weaknesses remain: the provider paraphrase ranks second and the budget paraphrase misses its relevant source. Retrieval was not changed.
@@ -45,6 +49,6 @@ The additional suite contains numeric facts as positive controls, differently wo
 
 ## Verification and next work
 
-Follow the [two evaluation commands](evaluation-gate.md#run-the-same-gate-as-ci). Both standard gates pass; `--min-abstention 1` still fails, and the remaining cases stay visible. Tests cover supported values, absent values, wrong units, unrelated subjects, title-only matches, multiple requested types, truncated context, API responses, and provider-call suppression with an injected fake client.
+Follow the [two evaluation commands](evaluation-gate.md#run-the-same-gate-as-ci). Both standard gates and `--min-abstention 1` pass. Retrieval failures stay visible. Tests cover supported values, absent values, wrong units, unrelated subjects, title-only matches, multiple requested types, truncated context, API responses, and provider-call suppression with an injected fake client.
 
 Before claiming general answerability, evaluate semantic evidence checks against independently labelled supported and unsupported questions, including entities, relationships, negation, contradictory sources, paraphrases, and multi-hop evidence. Preserve these fixtures as regression tests rather than optimizing only for them.
