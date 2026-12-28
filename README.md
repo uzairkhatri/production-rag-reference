@@ -9,6 +9,12 @@ Ingest a document, retrieve and rerank its chunks, return source citations, and 
 
 This demonstrates **production-oriented design decisions**, not a production-ready deployment. Its default generator copies retrieved text; it is not an LLM.
 
+## Compare search backends
+
+[Run the search benchmark](docs/search.md) with local embeddings, keyword and vector fusion, or a cross-encoder reranker. On a 60-paragraph index, the reranker put the labelled source first for 40/40 held-out answerable queries, compared with 39/40 for embeddings alone. Median search latency was 228 ms and 2.8 ms respectively in this run.
+
+On our engineering examples all four search modes produced the same exact-source count with hybrid generation (20/26). The default stays unchanged. [Inspect the rankings](evals/search-decisions.csv).
+
 ## Replay all 40 questions offline
 
 After installation, run `python -m scripts.replay` from the repository root and open `reports/replay.html`. Compare the highest-ranked document with the local response, inspect refusal reasons and find the two remaining retrieval failures. The file contains the example data and needs no server or API key.
