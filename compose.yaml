@@ -1,0 +1,30 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.tenant
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      RAG_TENANT_FILE: /run/secrets/tenants
+      RAG_STORAGE_PATH: /data/index
+      RAG_EMBED_DIR: /models/embed
+      OTEL_SERVICE_NAME: tenant-rag
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+    volumes:
+      - storage:/data
+      - "${RAG_EMBED_DIR:?Set RAG_EMBED_DIR}:/models/embed:ro"
+    secrets:
+      - tenants
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    restart: unless-stopped
+volumes:
+  storage:
+secrets:
+  tenants:
+    file: ${RAG_TENANT_FILE:?Set RAG_TENANT_FILE}

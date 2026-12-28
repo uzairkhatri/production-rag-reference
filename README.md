@@ -9,6 +9,12 @@ Ingest a document, retrieve and rerank its chunks, return source citations, and 
 
 This demonstrates **production-oriented design decisions**, not a production-ready deployment. Its default generator copies retrieved text; it is not an LLM.
 
+## Persistent tenant API
+
+[Run the authenticated API](docs/tenant.md) with embedded Qdrant, local MiniLM embeddings, separate tenant collections and OpenTelemetry. The Compose file starts this service on loopback. The original `app.main` demo remains unauthenticated and in memory.
+
+A local restart test verified 500/500 responses with 16 clients using two tenants and the same document ID. This measures a tiny test workload. [Review the test and its limits](docs/tenant.md#verification).
+
 ## Compare search backends
 
 [Run the search benchmark](docs/search.md) with local embeddings, keyword and vector fusion, or a cross-encoder reranker. On a 60-paragraph index, the reranker put the labelled source first for 40/40 held-out answerable queries, compared with 39/40 for embeddings alone. Median search latency was 228 ms and 2.8 ms respectively in this run.
