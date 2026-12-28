@@ -15,6 +15,12 @@ After installation, run `python -m scripts.replay` from the repository root and 
 
 ![Replay of a refusal, a supported response and a retrieval failure](docs/assets/replay.gif)
 
+## Hybrid answers for engineering questions
+
+[Try hybrid mode](docs/hybrid.md) to combine short factual answers with cited procedural excerpts. On the 26 supported engineering questions it returned 20 answers with exactly the expected sources, including both two-document cases. It declined the other six. Source selection alone does not establish correctness.
+
+On 1,000 fresh SQuAD questions, hybrid declined 412 of 500 unsupported questions, compared with 408 for semantic mode. Semantic mode produced nine more exact matches. Both remain optional. [Compare the decisions](evals/hybrid-decisions.csv).
+
 ## When should the system decline?
 
 [Try the optional local QA model](docs/semantic.md) for short factual answers. We compared both generators on 1,000 SQuAD 2.0 questions with the corresponding paragraph supplied.

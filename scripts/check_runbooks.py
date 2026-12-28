@@ -22,7 +22,7 @@ def check(generator, prefix):
     for case in dataset.cases:
         hits = LexicalReranker().rank(case.question, retriever.search(case.question, 5))
         output = generator.generate(case.question, hits, settings.max_context_words)
-        rows.append(dict(id=case.id, supported=bool(case.relevant_document_ids),
+        rows.append(dict(id=case.id, required=case.relevant_document_ids, supported=bool(case.relevant_document_ids),
                          answered=bool(output.used), text=output.text,
                          sources=[h.chunk.document_id for h in output.used]))
     return rows
