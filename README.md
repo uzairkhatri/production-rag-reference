@@ -13,6 +13,12 @@ This demonstrates **production-oriented design decisions**, not a production-rea
 
 After installation, run `python -m scripts.replay` from the repository root and open `reports/replay.html`. Compare the highest-ranked document with the local response, inspect refusal reasons and find the two remaining retrieval failures. The file contains the example data and needs no server or API key.
 
+![Replay of a refusal, a supported response and a retrieval failure](docs/assets/replay.gif)
+
+## Does it generalize?
+
+The current generator declined 14/14 unsupported questions in our local suites and **0/6 on a separate public sample** with the original paragraphs supplied. A stricter overlap filter also blocked five supported examples, so it remains experimental. [Reproduce the external check](docs/external-check.md).
+
 ## Why this exists
 
 A plausible answer alone does not tell you whether retrieval found the right evidence or whether a change broke the pipeline. This reference separates those responsibilities so they can be inspected and tested independently.
