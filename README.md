@@ -69,6 +69,8 @@ After a process restart, 16 local clients queried 1,000 synthetic documents acro
 
 ## Compare search backends
 
+[300 external questions](docs/paragraphs.md) exposed a refusal problem. BM25 placed the right passage first for 136 of 150 supported questions, up from 125. Both methods still returned excerpts for 142 of 150 unsupported questions. Set `RAG_SEARCH=bm25` to try the alternative in the demo API.
+
 [Run the search benchmark](docs/search.md) with local embeddings, keyword and vector fusion, or a cross-encoder reranker. On a 60-paragraph index, the reranker put the labelled source first for 40/40 held-out answerable queries, compared with 39/40 for embeddings alone. Median search latency was 228 ms and 2.8 ms respectively in this run.
 
 On our engineering examples all four search modes produced the same exact-source count with hybrid generation (20/26). The default stays unchanged. [Inspect the rankings](evals/search-decisions.csv).
