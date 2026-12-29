@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence replay · Production RAG</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f4ef;color:#162b30;font:17px/1.55 system-ui;margin:0}
+main{max-width:1024px;margin:auto;padding:6vh 5vw}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header,small,label{font:600 13px/1.6 monospace;letter-spacing:.06em;text-transform:uppercase}
+header{border-bottom:1px solid #a1aaa8;padding-bottom:14px;color:#126356}
+h1{font:500 clamp(34px,5vw,58px)/1.06 Georgia;letter-spacing:-.03em;margin:36px 0 18px}
+button,select{font:inherit;border:1px solid #b4bfbb;border-radius:7px;background:white;padding:10px;cursor:pointer;color:inherit}
+select{width:100%;margin:6px 0 18px}
+button{background:#153c3d;color:white;padding:9px 18px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:24px 0}
+article{padding:24px;background:white;border-top:4px solid #cc873c;overflow-wrap:anywhere}
+article+article{background:#dfefe8;border-color:#15725d}
+footer{font-size:14px;color:#4b6062;margin-top:32px}
+@media(max-width:650px){section{grid-template-columns:1fr}article{padding:16px}}
+</style>
+<main>
+<header>Production RAG / Evidence replay <span>Offline · Extractive</span></header>
+<h1>Should the system answer?</h1>
+<p id="stats"></p>
+<label for="pick">Choose a question</label>
+<select id="pick"></select>
+<nav><button id="prev">← Previous</button><small id="position"></small><button id="next">Next →</button></nav>
+<div aria-live="polite">
+<h2 id="question"></h2>
+<section>
+<article><small>Top retrieved document</small><p id="source"></p><strong id="doc"></strong></article>
+<article><small id="decision"></small><p id="answer"></p><strong id="reason"></strong></article>
+</section>
+<div id="result"></div>
+</div>
+<footer>The left panel shows the highest-ranked source. The generator checks up to five results. Excerpts are limited to 240 characters. Passing the refusal check does not establish answer accuracy.</footer>
+</main>
+<script>
+const rows=__ROWS__;
+const el=id=>document.getElementById(id);
+const pick=el("pick");
+rows.forEach((row,i)=>pick.add(new Option(row.question,i)));
+const unsupported=rows.filter(r=>r.expected_abstention);
+el("stats").textContent=unsupported.filter(r=>r.abstained).length+" of "+unsupported.length+
+" unsupported questions declined · "+rows.filter(r=>r.failures.length).length+" cases with evaluation failures";
+function show(i){
+  pick.selectedIndex=(i+rows.length)%rows.length;
+  const r=rows[pick.selectedIndex];
+  el("position").textContent=(pick.selectedIndex+1)+" / "+rows.length;
+  el("question").textContent=r.question;
+  el("source").textContent=r.source;
+  el("doc").textContent=r.retrieved_document_ids[0];
+  el("decision").textContent=r.abstained?"Response · Declined":"Response · Answered";
+  el("answer").textContent=r.answer_excerpt;
+  el("reason").textContent=r.evidence_reason.replaceAll("_"," ");
+  el("result").textContent="Expected "+(r.expected_abstention?"a refusal":"an answer")+" · "+
+    (r.failures.length?r.failures.join(", ").replaceAll("_"," "):"Checks passed");
+}
+pick.onchange=()=>show(pick.selectedIndex);
+el("prev").onclick=()=>show(pick.selectedIndex-1);
+el("next").onclick=()=>show(pick.selectedIndex+1);
+show(rows.findIndex(r=>r.id==="missing-owner-name"));
+</script>
+</html>

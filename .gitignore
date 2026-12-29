@@ -9,3 +9,7 @@ reports/
 .env
 .env.*
 !.env.example
+
+private/
+.qdrant/
+tenants.json

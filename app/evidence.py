@@ -1,6 +1,6 @@
 """Conservative English value-presence checks, not semantic entailment."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 from .retrieval import Hit, tokens
@@ -47,6 +47,12 @@ def required_values(question: str) -> tuple[str, ...]:
     if re.search(r"\b(?:should|procedure|strategy|steps|choose|upgrade|controls|practices|methods)\b", q):
         return ()
     required = []
+    if re.search(r"^(?:what|which) (?:is the |is a |minimum )?credit score\b", q):
+        required.append("credit_score")
+    if re.search(r"\bname of\b.*\bowner\b|^what is .*\bowner s name\b", q):
+        required.append("owner")
+    if re.search(r"^(?:which|what) countr(?:y|ies)\b", q):
+        required.append("country")
     if re.search(r"\b(?:percentage|percent)\b", q):
         required.append("percentage")
     if re.search(r"\b(?:price|pricing|cost|costs|charge|charges)\b", q):
@@ -59,6 +65,16 @@ def required_values(question: str) -> tuple[str, ...]:
 
 
 def _has_value(kind: str, sentence: str, question: str) -> bool:
+    if kind == "credit_score":
+        if "guarantee" in question.lower() and not re.search(r"\bguarantees?\b", sentence, re.I):
+            return False
+        return bool(re.search(r"\bcredit score (?:of |is |: )?\d{3}\b", sentence, re.I))
+    if kind == "owner":
+        return bool(re.search(r"(?i:\bowner(?:'s name)?(?: is|:| named) )"
+                              r"[A-Z][a-z]+(?: [A-Z][a-z]+)+\b", sentence))
+    if kind == "country":
+        return bool(re.search(r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)* hosts?\b|"
+                              r"\b(?:hosted|stored|located) in [A-Z][a-z]+\b", sentence))
     if kind != "quantity":
         return bool({"percentage": _PERCENT, "money": _MONEY, "version": _VERSION}[kind].search(sentence))
     question_terms = _terms(question)
@@ -93,7 +109,8 @@ def select_evidence(question: str, hits: list[Hit], max_words: int) -> EvidenceS
             continue
         words = hit.chunk.text.split()[:remaining]
         if words:
-            passages.append(EvidencePassage(hit, " ".join(words)))
+            body = " ".join(words)
+            passages.append(EvidencePassage(replace(hit, evidence_text=body), body))
             remaining -= len(words)
     if not passages:
         return EvidenceSelection((), "no_positive_context")
@@ -102,6 +119,12 @@ def select_evidence(question: str, hits: list[Hit], max_words: int) -> EvidenceS
     if not required:
         return EvidenceSelection(tuple(passages), "lexical_context_only")
     anchors = _terms(question) - _DURATION_UNITS
+    if "owner" in required:
+        anchors.discard("name")
+    if "country" in required:
+        anchors -= {"country", "host", "hosted", "stored", "located"}
+    if "credit_score" in required:
+        anchors -= {"customer", "application"}
     if not anchors:
         return EvidenceSelection((), "ambiguous_value_request", required)
 
@@ -112,6 +135,9 @@ def select_evidence(question: str, hits: list[Hit], max_words: int) -> EvidenceS
         # Check only the text that will actually reach generation, after truncation.
         for sentence in re.split(r"(?<=[.!?])\s+", passage.text):
             if _UNAVAILABLE.search(sentence):
+                continue
+            if {"owner", "country", "credit_score"}.intersection(required) and re.search(
+                    r"\b(?:not|never|no|may|might|could|if)\b", sentence, re.I):
                 continue
             if len(anchors & _terms(sentence)) / len(anchors) < MIN_SUBJECT_COVERAGE:
                 continue

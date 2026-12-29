@@ -9,6 +9,48 @@ Ingest a document, retrieve and rerank its chunks, return source citations, and 
 
 This demonstrates **production-oriented design decisions**, not a production-ready deployment. Its default generator copies retrieved text; it is not an LLM.
 
+[Engineering review and verification limits](docs/engineering-review.md)
+
+## Persistent tenant API
+
+[Run the authenticated API](docs/tenant.md) with embedded Qdrant, local MiniLM embeddings, separate tenant collections and OpenTelemetry. The Compose file starts this service on loopback. The original `app.main` demo remains unauthenticated and in memory.
+
+After a process restart, 16 local clients queried 1,000 synthetic documents across two tenants. All 1,000 first results matched the expected document and tenant. Median response time was 230 ms, p95 was 289 ms and throughput was 69 requests per second. The queries repeat document titles and the benchmark raises the rate limit. [Review the workload and its limits](docs/tenant.md#verification).
+
+## Compare search backends
+
+[Run the search benchmark](docs/search.md) with local embeddings, keyword and vector fusion, or a cross-encoder reranker. On a 60-paragraph index, the reranker put the labelled source first for 40/40 held-out answerable queries, compared with 39/40 for embeddings alone. Median search latency was 228 ms and 2.8 ms respectively in this run.
+
+On our engineering examples all four search modes produced the same exact-source count with hybrid generation (20/26). The default stays unchanged. [Inspect the rankings](evals/search-decisions.csv).
+
+## Replay all 40 questions offline
+
+After installation, run `python -m scripts.replay` from the repository root and open `reports/replay.html`. Compare the highest-ranked document with the local response, inspect refusal reasons and find the two remaining retrieval failures. The file contains the example data and needs no server or API key.
+
+![Replay of a refusal, a supported response and a retrieval failure](docs/assets/replay.gif)
+
+## Hybrid answers for engineering questions
+
+[Try hybrid mode](docs/hybrid.md) to combine short factual answers with cited procedural excerpts. On the 26 supported engineering questions it returned 20 answers with exactly the expected sources, including both two-document cases. It declined the other six. Source selection alone does not establish correctness.
+
+On 1,000 fresh SQuAD questions, hybrid declined 412 of 500 unsupported questions, compared with 408 for semantic mode. Semantic mode produced nine more exact matches. Both remain optional. [Compare the decisions](evals/hybrid-decisions.csv).
+
+## When should the system decline?
+
+[Try the optional local QA model](docs/semantic.md) for short factual answers. We compared both generators on 1,000 SQuAD 2.0 questions with the corresponding paragraph supplied.
+
+| Decision | Default excerpts | Local QA model |
+| --- | ---: | ---: |
+| Unsupported questions declined | 29/500 | 407/500 |
+| Supported questions receiving text | 473/500 | 455/500 |
+| Median generation time on the test CPU | 0.017 ms | 37.2 ms |
+
+The model exactly matched a reference on 395 of 500 supported questions. With retrieval on our engineering fixtures it returned text for only 12 of 26 answerable questions. The excerpt generator remains the default. [Review individual decisions](evals/semantic-decisions.csv).
+
+### Earlier exploratory sample
+
+The current generator declined 14/14 unsupported questions in our local suites and **0/6 on a separate public sample** with the original paragraphs supplied. A stricter overlap filter also blocked five supported examples, so it remains experimental. [Reproduce the external check](docs/external-check.md).
+
 ## Why this exists
 
 A plausible answer alone does not tell you whether retrieval found the right evidence or whether a change broke the pipeline. This reference separates those responsibilities so they can be inspected and tested independently.
@@ -93,13 +135,13 @@ Labelled queries -> retrieval + reranking -> Recall@5 / MRR -> CI gate
 | Boundary | Current implementation | Deliberate tradeoff |
 | --- | --- | --- |
 | Ingestion | Word chunks with overlap and source metadata | Text payloads only; no PDF loader or ingestion queue |
-| Retrieval | Token overlap plus cosine similarity over token-frequency vectors | Deterministic; no dense embeddings or semantic search |
-| Reranking | Lexical overlap with chunk title and text | No learned reranker or extra model dependency |
+| Retrieval | Token overlap plus cosine similarity over token-frequency vectors | The default is deterministic. Optional MiniLM and fusion modes require model files |
+| Reranking | Lexical overlap with chunk title and text | Optional cross-encoder adds CPU latency |
 | Local generation | Concatenated source excerpts, limited by a word budget | Exercises the contract without model quality or API cost |
-| Optional generation | OpenAI adapter behind the generator interface | Separate installation and credentials; offline tests use a fake client |
-| Evaluation | 10 synthetic documents and 24 labelled questions, with per-case regression floors | Exercises competing evidence and failure cases; not a production accuracy benchmark |
+| Optional generation | Local semantic and hybrid modes, plus an OpenAI adapter | Only the OpenAI adapter needs provider credentials |
+| Evaluation | Two regression suites with 40 questions and per-case floors | Exercises competing evidence and failure cases; not a production accuracy benchmark |
 
-The name `InMemoryHybridRetriever` refers to the two lexical scoring signals above, not a vector database. Interfaces live in [app/ports.py](app/ports.py); composition is in [app/service.py](app/service.py) and [app/factory.py](app/factory.py). Replacing retrieval or reranking requires code changes, not an environment switch.
+The name `InMemoryHybridRetriever` refers to the two lexical scoring signals above, not a vector database. Interfaces live in [app/ports.py](app/ports.py); composition is in [app/service.py](app/service.py) and [app/factory.py](app/factory.py). Set `RAG_SEARCH` to select a [search backend](docs/search.md) for the demo API.
 
 ## Verify it
 
@@ -120,26 +162,26 @@ The original suite contains 8 direct questions, 8 paraphrases, 2 multi-document 
 | --- | --- |
 | Recall@5, answerable questions only | 0.9444 |
 | MRR, answerable questions only | 0.9167 |
-| Unsupported questions correctly rejected | 5 / 6 (previously 1 / 6) |
+| Unsupported questions correctly rejected | 6 / 6 (previously 1 / 6) |
 | Answerable questions not rejected | 18 / 18 |
 
-The shared [value evidence guard](docs/evidence-check.md) rejects recognized price, percentage, quantity, and version requests when a matching value is absent from relevant, budgeted context. It runs before local generation or an optional provider call. A second suite of 16 newly authored questions preserves 8/8 supported answers and rejects 6/8 unsupported questions, versus 0/8 with the old generator. These are additional regression examples, not an independently held-out benchmark.
+The shared [value evidence guard](docs/evidence-check.md) rejects recognized price, percentage, quantity, and version requests when a matching value is absent from relevant, budgeted context. It runs before local generation or an optional provider call. A second suite of 16 newly authored questions preserves 8/8 supported answers and rejects 8/8 unsupported questions, versus 0/8 with the old generator. These are additional regression examples, not an independently held-out benchmark.
 
-**Strong retrieval does not imply safe abstention.** The original suite still misses a budget paraphrase, ranks a provider paraphrase second, and answers an unsupported loan-policy question. The additional suite still answers unsupported owner-name and backup-location questions. This rule-based guard does not establish semantic answerability. See [before/after results and limits](docs/evidence-check.md#measured-results) and the [historical pre-guard results](docs/evaluation-results.md).
+**Strong retrieval does not imply safe abstention.** The original suite still misses a budget paraphrase, and ranks a provider paraphrase second. The guard now checks certain owner names, hosting countries and credit scores. This rule-based guard does not establish semantic answerability. See [before/after results and limits](docs/evidence-check.md#measured-results) and the [historical pre-guard results](docs/evaluation-results.md).
 
-CI runs both suites, requires Recall@5 and MRR of at least 0.80, and rejects individual regressions against strengthened baselines. It also requires unsupported abstention of at least 0.80 on the original suite and 0.75 on the additional suite. Reports include known failures and evidence-check reasons. To demand correct abstention on every unsupported question, add `--min-abstention 1`; **that stricter check still fails**.
+CI runs both suites, requires Recall@5 and MRR of at least 0.80, and rejects individual regressions against strengthened baselines. It also requires unsupported abstention of at least 0.80 on the original suite and 0.75 on the additional suite. Reports include known failures and evidence-check reasons. To demand correct abstention on every unsupported question, add `--min-abstention 1`; both current suites pass that check.
 
 Tests cover metrics, invalid fixtures, threshold validation, baseline compatibility, per-case regression detection, deliberately broken retrieval/abstention, the API walkthrough, and existing pipeline behaviors. CI runs tests on Python 3.10-3.13 and the evaluation gate on pull requests and main. See [evaluation commands and baseline review](docs/evaluation-gate.md).
 
 ## Limits to understand before deployment
 
-- **Not a hosted service:** no authentication, tenant isolation, rate limits, durable storage, or document deletion API. Keep the demo bound to loopback. Multiple workers do not share an index.
+- **Default demo API** — `app.main` has no authentication, tenant isolation, rate limits, durable storage or document deletion API. Keep the demo bound to loopback. Multiple workers do not share an index.
 - **Citations are metadata, not factual verification:** a cited chunk does not prove each claim follows from it. Mixed relevant and irrelevant chunks can both enter the answer. Token-overlap grounding is only a heuristic.
-- **Abstention remains heuristic:** English numeric/version requests get a value-presence check, not semantic verification. Other requests retain lexical behavior. Unsupported questions can still receive text; supported questions with unfamiliar wording can be rejected.
-- **Budgets are approximate:** token usage is estimated from words before filtering/trimming, not measured provider usage. Both generators now check and use word-bounded source text, but this is not a model-token limit, full-prompt limit, or spending cap.
-- **Observability is a starting point:** trace IDs and logging calls exist; log formatting, export, dashboards, and distributed tracing are not configured.
+- **Abstention remains heuristic:** English numeric/version requests get a value-presence check, not semantic verification. Unrecognized forms retain lexical behavior. Unsupported questions can still receive text; supported questions with unfamiliar wording can be rejected.
+- **Budgets are approximate:** token usage is estimated from words before filtering/trimming, not measured provider usage. The word budget does not enforce provider token or spending limits.
+- **Observability** — The demo uses trace IDs and logs. The separate tenant API supports optional OpenTelemetry export.
 - **Provider behavior needs deployment testing:** offline tests do not validate live output, billing, timeouts, or every SDK error/retry path.
-- **Updates need care:** re-ingesting an ID replaces matching chunk IDs, but shorter replacements can leave old trailing chunks behind. Restart the demo for a clean index.
+- **Document updates** — Ingesting an existing document ID replaces all its chunks. Submit the full replacement in one request.
 
 Before using this pattern with real users, add representative positive and negative evaluation cases, persistent access-controlled retrieval, bounded resource usage, and application-specific security and failure tests.
 

@@ -1,0 +1,13 @@
+{
+  "verified": 1000,
+  "workers": 16,
+  "restart_verified": true,
+  "documents": 1000,
+  "correct_top1": 1000,
+  "benchmark_burst": 1504,
+  "unique_traces": 1000,
+  "requests_per_second": 69.10149574611458,
+  "p50_ms": 230.06276599994635,
+  "p95_ms": 289.041811000061,
+  "persistent_counts_verified": true
+}
