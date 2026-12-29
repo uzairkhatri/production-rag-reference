@@ -1,5 +1,7 @@
 # Value evidence guard
 
+> Historical measurements precede the answer and source checks. See the [current evaluation](../README.md#verify-it) for updated local results.
+
 This is a narrow, offline check for some English factual questions, **not a semantic answerability model**. It prevents recognizable numeric/version questions from receiving unrelated source text when a matching value is missing. Additional patterns look for two capitalized owner-name words, a capitalized hosting location or a three-digit credit score in subject-matched text. These checks can mistake organizations for countries or people, and can miss unfamiliar phrasing. They do not verify policy truth.
 
 ## How it works

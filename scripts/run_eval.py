@@ -28,7 +28,9 @@ def markdown_summary(report: dict) -> str:
              f"| Recall@{report['configuration']['top_k']} | {summary['recall_at_k']:.4f} |",
              f"| MRR | {summary['mrr']:.4f} |",
              f"| Unsupported-question abstention | {summary['unsupported_abstention_rate']:.4f} |",
-             "", "## Cases With Failures", "",
+             f"| Answers checked | {summary['answers_checked']} |",
+            f"| Answers missing required content or sources | {summary['answer_failures']} |",
+            "", "## Cases With Failures", "",
              "Known failures remain visible even when the regression gate passes.", "",
              "| Case | Failure |", "| --- | --- |"]
     for row in report["cases"]:
@@ -76,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
                                   ("unsupported_abstention_rate", args.min_abstention)):
             if threshold is not None and summary[metric] < threshold:
                 failures.append(f"{metric}: {summary[metric]:.4f} < {threshold:.4f}")
+        for row in report["cases"]:
+            failures.extend(f"{row['id']}: {issue}" for issue in row["answer_failures"])
         if args.baseline:
             baseline = Baseline.model_validate_json(args.baseline.read_text(encoding="utf-8"))
             failures.extend(baseline_regressions(report, baseline))

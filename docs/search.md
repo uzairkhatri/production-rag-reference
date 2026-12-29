@@ -1,5 +1,7 @@
 # Local retrieval comparison
 
+> Historical measurements precede the answer and source checks. See the [current evaluation](../README.md#verify-it) for updated local results.
+
 Choose a search backend independently of the generator. The original lexical implementation stays active unless you set `RAG_SEARCH`.
 
 | Mode | Ranking | Correct source first | Recall@5 | MRR@5 | Median search |

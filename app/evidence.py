@@ -42,6 +42,12 @@ def _terms(text: str) -> set[str]:
 
 def required_values(question: str) -> tuple[str, ...]:
     q = " ".join(tokens(question))
+    if re.match(r"^who founded\b", q):
+        return ("founder",)
+    if re.match(r"^where (?:is|was) .*\bheadquartered\b", q):
+        return ("headquarters",)
+    if re.match(r"^when (?:was|is) .*\blaunched\b", q):
+        return ("launch_date",)
     if not re.match(r"^(?:what|which|tell me|give me)\b", q) and not re.search(r"\bhow (?:many|much|long)\b", q):
         return ()
     if re.search(r"\b(?:should|procedure|strategy|steps|choose|upgrade|controls|practices|methods)\b", q):
@@ -65,6 +71,13 @@ def required_values(question: str) -> tuple[str, ...]:
 
 
 def _has_value(kind: str, sentence: str, question: str) -> bool:
+    if kind == "founder":
+        return bool(re.search(r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)* founded\b|"
+                              r"\bfounded by [A-Z][a-z]+", sentence))
+    if kind == "headquarters":
+        return bool(re.search(r"\bheadquartered (?:in|at) [A-Z][a-z]+", sentence))
+    if kind == "launch_date":
+        return bool(re.search(r"\blaunched\b[^.!?]*\b(?:19|20)\d\d\b", sentence, re.I))
     if kind == "credit_score":
         if "guarantee" in question.lower() and not re.search(r"\bguarantees?\b", sentence, re.I):
             return False
@@ -119,6 +132,8 @@ def select_evidence(question: str, hits: list[Hit], max_words: int) -> EvidenceS
     if not required:
         return EvidenceSelection(tuple(passages), "lexical_context_only")
     anchors = _terms(question) - _DURATION_UNITS
+    if {"founder", "headquarters", "launch_date"}.intersection(required):
+        anchors -= {"who", "where", "when", "founded", "headquartered", "launched"}
     if "owner" in required:
         anchors.discard("name")
     if "country" in required:
@@ -136,7 +151,7 @@ def select_evidence(question: str, hits: list[Hit], max_words: int) -> EvidenceS
         for sentence in re.split(r"(?<=[.!?])\s+", passage.text):
             if _UNAVAILABLE.search(sentence):
                 continue
-            if {"owner", "country", "credit_score"}.intersection(required) and re.search(
+            if {"owner", "country", "credit_score", "founder", "headquarters", "launch_date"}.intersection(required) and re.search(
                     r"\b(?:not|never|no|may|might|could|if)\b", sentence, re.I):
                 continue
             if len(anchors & _terms(sentence)) / len(anchors) < MIN_SUBJECT_COVERAGE:

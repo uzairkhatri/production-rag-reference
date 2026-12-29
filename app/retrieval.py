@@ -10,6 +10,14 @@ WORD = re.compile(r"[a-zA-Z0-9_]+")
 def tokens(text: str) -> list[str]:
     return [x.lower() for x in WORD.findall(text)]
 
+def search_terms(text: str):
+    # Give inflected matches partial credit without changing the generator tokenizer.
+    for term in tokens(text):
+        yield term
+        if len(term) >= 4 and term.endswith("s") and not term.endswith(("ss", "us", "is")):
+            yield term[:-1]
+
+
 @dataclass(frozen=True)
 class Hit:
     chunk: Chunk
@@ -53,7 +61,7 @@ class InMemoryHybridRetriever:
         with self._lock:
             snapshot = self._chunks
         for chunk in snapshot:
-            ct = Counter(tokens(chunk.text))
+            ct = Counter(search_terms(chunk.text))
             lexical = len(qset.intersection(ct)) / max(1, len(qset))
             semantic_proxy = self._cosine(q, ct)
             hits.append(Hit(chunk, 0.6 * lexical + 0.4 * semantic_proxy))
