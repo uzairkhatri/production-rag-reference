@@ -46,7 +46,7 @@ with httpx.Client(base_url="http://127.0.0.1:8000") as client:
 
 Set the two absolute paths `RAG_TENANT_FILE` and `RAG_EMBED_DIR` in the host shell. Run `docker compose config --quiet` and `docker compose up --build` instead of local Uvicorn. The service binds port 8000 to localhost, mounts the embedding files read-only and stores the index in the named storage volume. The local shell's `RAG_STORAGE_PATH` is unused by Compose.
 
-The non-root container uses UID 10001. File-backed Compose secrets can retain host permissions. Make sure the mounted key file and model files are readable by that UID without exposing credentials to other host users. Preserve the volume across restarts. Back up and protect both documents and vectors. Use a single worker per storage directory. Docker Compose configuration was parsed with v2.39.4. The container itself still needs a Docker-host smoke test.
+The non-root container uses UID 10001. File-backed Compose secrets can retain host permissions. Make sure the mounted key file and model files are readable by that UID without exposing credentials to other host users. Preserve the volume across restarts. Back up and protect both documents and vectors. Use a single worker per storage directory. Docker Compose configuration was parsed with v2.39.4. The [hosted Docker test](https://github.com/uzairkhatri/production-rag-reference/actions/runs/52350305126) built the image, recreated the container and verified both tenants’ responses using the retained volume.
 
 ## Storage and telemetry
 

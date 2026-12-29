@@ -22,9 +22,14 @@ Both offline regression suites passed with `--min-abstention 1`. Running [search
 
 The restart test verified 500 responses and 500 unique trace IDs with 16 clients. Median latency was 24.6 ms and p95 was 34.8 ms on loopback with two short documents. See the [tenant test scope](tenant.md#verification).
 
+## Release verification at 0bc70dd
+
+[GitHub Actions](https://github.com/uzairkhatri/production-rag-reference/actions/runs/52350305126) passed all four Python jobs (3.10 through 3.13) and the Docker Compose job. The Python 3.12 job passed 167 tests and skipped five model integrations. With the optional models installed, 172 tests passed locally. Docker recreated the container and verified that both tenants retained their own data.
+
+The [larger benchmark](tenant.md#verification) verified 1,000 title-matching queries across 1,000 synthetic documents with 16 clients after restart. Median latency was 230 ms and p95 was 289 ms. The benchmark raised the burst and concurrency allowances. The separate limit tests cover quota refill, concurrency, cleanup and oversized bodies.
+
 ## Remaining release checks
 
-- Run the Compose service on a Docker host and verify file permissions, volume persistence and restart behavior. Only configuration parsing has been verified.
-- Test with representative tenant sizes, document lengths and query diversity. The two-document workload cannot support a capacity claim.
-- Validate request limits, rate controls, monitoring and recovery for the intended deployment. The reference app is single-worker.
-- Obtain a separate reviewer’s assessment before making production claims. Hosted CI and Python versions other than 3.12 were outside this local pass.
+- Obtain independent code review before merging.
+- Validate longer, more varied documents and natural questions against the intended workload. The service uses a single worker.
+- Review operational monitoring, backup recovery and deployment-specific access controls before serving real users.
