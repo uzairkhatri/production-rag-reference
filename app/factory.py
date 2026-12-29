@@ -30,6 +30,10 @@ def build_search():
     mode = os.getenv("RAG_SEARCH", "local").lower()
     if mode == "local":
         return InMemoryHybridRetriever(), LexicalReranker()
+    if mode == "bm25":
+        from .bm25 import BM25Search
+        from .dense import PreserveOrder
+        return BM25Search(), PreserveOrder()
     if mode not in {"dense", "fusion", "rerank"}:
         raise ValueError(f"Unsupported RAG_SEARCH: {mode}")
     from .dense import DenseSearch, EmbeddingSearch, Encoder, PreserveOrder
