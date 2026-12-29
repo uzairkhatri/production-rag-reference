@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "fixture_sha256": "e5f394baae8398ed9dbc90a789d2cc1f7fdac9a5f833e795749d61a25f2aacf4",
+  "fixture_sha256": "219ab67f29b2d76fca1e9dadfe130dfe358a17361b068ccae45150f54db8632d",
   "cases": {
     "value-percentage": {
       "recall_at_k": 1.0,

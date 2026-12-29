@@ -7,62 +7,9 @@
 
 Ingest a document, retrieve and rerank its chunks, return source citations, and run a retrieval regression gate. The default path runs locally without an API key, model download, vector database, or paid service.
 
-This demonstrates **production-oriented design decisions**, not a production-ready deployment. Its default generator copies retrieved text; it is not an LLM.
+This demonstrates **production-oriented design decisions**, not a production-ready deployment. The default generator is an **excerpt explorer**. It copies passages and can include irrelevant text.
 
 [Engineering review and verification limits](docs/engineering-review.md)
-
-## Persistent tenant API
-
-[Run the authenticated API](docs/tenant.md) with embedded Qdrant, local MiniLM embeddings, separate tenant collections and OpenTelemetry. The Compose file starts this service on loopback. The original `app.main` demo remains unauthenticated and in memory.
-
-After a process restart, 16 local clients queried 1,000 synthetic documents across two tenants. All 1,000 first results matched the expected document and tenant. Median response time was 230 ms, p95 was 289 ms and throughput was 69 requests per second. The queries repeat document titles and the benchmark raises the rate limit. [Review the workload and its limits](docs/tenant.md#verification).
-
-## Compare search backends
-
-[Run the search benchmark](docs/search.md) with local embeddings, keyword and vector fusion, or a cross-encoder reranker. On a 60-paragraph index, the reranker put the labelled source first for 40/40 held-out answerable queries, compared with 39/40 for embeddings alone. Median search latency was 228 ms and 2.8 ms respectively in this run.
-
-On our engineering examples all four search modes produced the same exact-source count with hybrid generation (20/26). The default stays unchanged. [Inspect the rankings](evals/search-decisions.csv).
-
-## Replay all 40 questions offline
-
-After installation, run `python -m scripts.replay` from the repository root and open `reports/replay.html`. Compare the highest-ranked document with the local response, inspect refusal reasons and find the two remaining retrieval failures. The file contains the example data and needs no server or API key.
-
-![Replay of a refusal, a supported response and a retrieval failure](docs/assets/replay.gif)
-
-## Hybrid answers for engineering questions
-
-[Try hybrid mode](docs/hybrid.md) to combine short factual answers with cited procedural excerpts. On the 26 supported engineering questions it returned 20 answers with exactly the expected sources, including both two-document cases. It declined the other six. Source selection alone does not establish correctness.
-
-On 1,000 fresh SQuAD questions, hybrid declined 412 of 500 unsupported questions, compared with 408 for semantic mode. Semantic mode produced nine more exact matches. Both remain optional. [Compare the decisions](evals/hybrid-decisions.csv).
-
-## When should the system decline?
-
-[Try the optional local QA model](docs/semantic.md) for short factual answers. We compared both generators on 1,000 SQuAD 2.0 questions with the corresponding paragraph supplied.
-
-| Decision | Default excerpts | Local QA model |
-| --- | ---: | ---: |
-| Unsupported questions declined | 29/500 | 407/500 |
-| Supported questions receiving text | 473/500 | 455/500 |
-| Median generation time on the test CPU | 0.017 ms | 37.2 ms |
-
-The model exactly matched a reference on 395 of 500 supported questions. With retrieval on our engineering fixtures it returned text for only 12 of 26 answerable questions. The excerpt generator remains the default. [Review individual decisions](evals/semantic-decisions.csv).
-
-### Earlier exploratory sample
-
-The current generator declined 14/14 unsupported questions in our local suites and **0/6 on a separate public sample** with the original paragraphs supplied. A stricter overlap filter also blocked five supported examples, so it remains experimental. [Reproduce the external check](docs/external-check.md).
-
-## Why this exists
-
-A plausible answer alone does not tell you whether retrieval found the right evidence or whether a change broke the pipeline. This reference separates those responsibilities so they can be inspected and tested independently.
-
-| Engineering question | What you can inspect here |
-| --- | --- |
-| Where did an answer come from? | Source metadata carried from chunks into response citations |
-| Which component selected the evidence? | Separate retrieval and reranking implementations |
-| Did retrieval regress? | A labelled fixture, Recall@5 / MRR, and a failing exit code |
-| What happens with insufficient evidence? | Zero-context abstention plus a limited value-presence guard for numeric/version questions |
-| Where does a model provider belong? | A generator interface and optional OpenAI adapter |
-| How can a request be identified? | A response trace ID and application logging calls |
 
 ## Try it locally
 
@@ -114,6 +61,59 @@ Explore the API at [localhost:8000/docs](http://127.0.0.1:8000/docs). If port 80
 
 See the [walkthrough](docs/demo.md) for individual requests and what each response proves.
 
+## Persistent tenant API
+
+[Run the authenticated API](docs/tenant.md) with embedded Qdrant, local MiniLM embeddings, separate tenant collections and OpenTelemetry. The Compose file starts this service on loopback. The original `app.main` demo remains unauthenticated and in memory.
+
+After a process restart, 16 local clients queried 1,000 synthetic documents across two tenants. All 1,000 first results matched the expected document and tenant. Median response time was 230 ms, p95 was 289 ms and throughput was 69 requests per second. The queries repeat document titles and the benchmark raises the rate limit. [Review the workload and its limits](docs/tenant.md#verification).
+
+## Compare search backends
+
+[Run the search benchmark](docs/search.md) with local embeddings, keyword and vector fusion, or a cross-encoder reranker. On a 60-paragraph index, the reranker put the labelled source first for 40/40 held-out answerable queries, compared with 39/40 for embeddings alone. Median search latency was 228 ms and 2.8 ms respectively in this run.
+
+On our engineering examples all four search modes produced the same exact-source count with hybrid generation (20/26). The default stays unchanged. [Inspect the rankings](evals/search-decisions.csv).
+
+## Replay all 40 questions offline
+
+After installation, run `python -m scripts.replay` from the repository root and open `reports/replay.html`. Compare the highest-ranked document with the local response, inspect refusal reasons and inspect the two questions whose sources rank below first place. The file contains the example data and needs no server or API key.
+
+![Replay of a refusal, a supported response and a retrieval failure](docs/assets/replay.gif)
+
+## Hybrid answers for engineering questions
+
+[Try hybrid mode](docs/hybrid.md) to combine short factual answers with cited procedural excerpts. On the 26 supported engineering questions it returned 20 answers with exactly the expected sources, including both two-document cases. It declined the other six. Source selection alone does not establish correctness.
+
+On 1,000 fresh SQuAD questions, hybrid declined 412 of 500 unsupported questions, compared with 408 for semantic mode. Semantic mode produced nine more exact matches. Both remain optional. [Compare the decisions](evals/hybrid-decisions.csv).
+
+## When should the system decline?
+
+[Try the optional local QA model](docs/semantic.md) for short factual answers. We compared both generators on 1,000 SQuAD 2.0 questions with the corresponding paragraph supplied.
+
+| Decision | Default excerpts | Local QA model |
+| --- | ---: | ---: |
+| Unsupported questions declined | 29/500 | 407/500 |
+| Supported questions receiving text | 473/500 | 455/500 |
+| Median generation time on the test CPU | 0.017 ms | 37.2 ms |
+
+The model exactly matched a reference on 395 of 500 supported questions. With retrieval on our engineering fixtures it returned text for only 12 of 26 answerable questions. The excerpt generator remains the default. [Review individual decisions](evals/semantic-decisions.csv).
+
+### Earlier exploratory sample
+
+The current generator declined 14/14 unsupported questions in our local suites and **0/6 on a separate public sample** with the original paragraphs supplied. A stricter overlap filter also blocked five supported examples, so it remains experimental. [Reproduce the external check](docs/external-check.md).
+
+## Why this exists
+
+A plausible answer alone does not tell you whether retrieval found the right evidence or whether a change broke the pipeline. This reference separates those responsibilities so they can be inspected and tested independently.
+
+| Engineering question | What you can inspect here |
+| --- | --- |
+| Where did an answer come from? | Source metadata carried from chunks into response citations |
+| Which component selected the evidence? | Separate retrieval and reranking implementations |
+| Did retrieval regress? | A labelled fixture, Recall@5 / MRR, and a failing exit code |
+| What happens with insufficient evidence? | Zero-context abstention plus a limited value-presence guard for numeric/version questions |
+| Where does a model provider belong? | A generator interface and optional OpenAI adapter |
+| How can a request be identified? | A response trace ID and application logging calls |
+
 ## Architecture
 
 ```text
@@ -160,14 +160,14 @@ The original suite contains 8 direct questions, 8 paraphrases, 2 multi-document 
 
 | Measure | Result |
 | --- | --- |
-| Recall@5, answerable questions only | 0.9444 |
-| MRR, answerable questions only | 0.9167 |
+| Recall@5, answerable questions only | 1.0000 |
+| MRR, answerable questions only | 0.9278 |
 | Unsupported questions correctly rejected | 6 / 6 (previously 1 / 6) |
 | Answerable questions not rejected | 18 / 18 |
 
 The shared [value evidence guard](docs/evidence-check.md) rejects recognized price, percentage, quantity, and version requests when a matching value is absent from relevant, budgeted context. It runs before local generation or an optional provider call. A second suite of 16 newly authored questions preserves 8/8 supported answers and rejects 8/8 unsupported questions, versus 0/8 with the old generator. These are additional regression examples, not an independently held-out benchmark.
 
-**Strong retrieval does not imply safe abstention.** The original suite still misses a budget paraphrase, and ranks a provider paraphrase second. The guard now checks certain owner names, hosting countries and credit scores. This rule-based guard does not establish semantic answerability. See [before/after results and limits](docs/evidence-check.md#measured-results) and the [historical pre-guard results](docs/evaluation-results.md).
+Across the two suites, all 26 supported answers passed [required phrase and source checks](docs/evaluation-gate.md). The budget source ranks fifth and the provider source ranks second. A passage can contain the expected words and still contradict the intended answer. The guard also checks specific founder, headquarters and launch questions. Other phrasings can bypass these patterns.
 
 CI runs both suites, requires Recall@5 and MRR of at least 0.80, and rejects individual regressions against strengthened baselines. It also requires unsupported abstention of at least 0.80 on the original suite and 0.75 on the additional suite. Reports include known failures and evidence-check reasons. To demand correct abstention on every unsupported question, add `--min-abstention 1`; both current suites pass that check.
 

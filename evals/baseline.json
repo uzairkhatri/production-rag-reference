@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "fixture_sha256": "8584031bea1c2ef1b13745cd3d2f11762ce8b230f91980e394078a8045809a5e",
+  "fixture_sha256": "c2bf7cf331a988b0940bee17a18de352240b9bd554d2767c3c9d5a3016e494bc",
   "cases": {
     "retrieval-direct": {
       "recall_at_k": 1.0,
@@ -58,8 +58,8 @@
       "abstention_correct": true
     },
     "budget-paraphrase": {
-      "recall_at_k": 0.0,
-      "reciprocal_rank": 0.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
       "abstention_correct": true
     },
     "tenant-paraphrase": {

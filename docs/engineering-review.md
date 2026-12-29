@@ -1,5 +1,7 @@
 # Engineering review
 
+> Historical measurements precede the answer and source checks. See the [current evaluation](../README.md#verify-it) for updated local results.
+
 Reviewed the feature branch starting at `14c927f`. This was an implementation review and local regression pass. It does not establish production readiness or constitute independent sign-off.
 
 ## Reproduced and corrected

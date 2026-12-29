@@ -42,8 +42,8 @@ def test_strict_abstention_fails_and_preserves_report(tmp_path, capsys, monkeypa
 
 
 def test_strict_retrieval_threshold_fails(tmp_path, capsys):
-    assert main(arguments() + ["--min-recall", "1"]) == 1
-    assert "recall_at_k" in json.loads(capsys.readouterr().out)["gate"]["failures"][0]
+    assert main(arguments() + ["--min-mrr", "1"]) == 1
+    assert "mrr" in json.loads(capsys.readouterr().out)["gate"]["failures"][0]
 
 
 def test_case_regression_fails_cli_despite_passing_aggregate(tmp_path, capsys):
@@ -115,6 +115,6 @@ def test_real_cli_exit_codes(tmp_path):
     passing = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=20)
     assert passing.returncode == 0, passing.stderr
     assert json.loads(passing.stdout)["gate"]["baseline_checked"]
-    failing = subprocess.run(command + ["--min-recall", "1"], cwd=tmp_path,
+    failing = subprocess.run(command + ["--min-mrr", "1"], cwd=tmp_path,
                              capture_output=True, text=True, timeout=20)
     assert failing.returncode == 1, failing.stderr

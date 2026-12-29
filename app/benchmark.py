@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .config import settings
+from .answer_quality import answer_failures, normalize
 from .eval_runner import score_case
 from .generation import ExtractiveGenerator
 from .ingestion import chunk_document
@@ -38,6 +39,7 @@ class BenchmarkCase(FixtureModel):
     kind: Literal["direct", "paraphrase", "multi_document", "unsupported"]
     question: str = Field(min_length=1)
     relevant_document_ids: list[str]
+    requirements: dict[str, list[list[str]]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def check_labels(self):
@@ -89,6 +91,14 @@ def evaluate_benchmark(corpus: Corpus, dataset: Dataset, top_k: int = 5) -> dict
         if missing:
             raise ValueError(f"{case.id}: relevance labels absent from corpus: {sorted(missing)}")
 
+        if case.requirements:
+            if set(case.requirements) != set(case.relevant_document_ids):
+                raise ValueError(f"{case.id}: every labelled source needs answer requirements")
+            for groups in case.requirements.values():
+                if not groups or any(not group or any(not normalize(v) for v in group)
+                                     for group in groups):
+                    raise ValueError(f"{case.id}: empty answer requirement")
+
     configuration = {
         "top_k": top_k,
         "chunk_words": settings.chunk_words,
@@ -123,7 +133,11 @@ def evaluate_benchmark(corpus: Corpus, dataset: Dataset, top_k: int = 5) -> dict
             failures.append("first_result_not_relevant")
         if abstained != expected_abstention:
             failures.append("unsupported_answered" if expected_abstention else "answerable_abstained")
+        content_failures = answer_failures(generated, case.requirements, hits)
+        failures.extend(content_failures)
         results.append({
+            "answer_failures": content_failures,
+            "answer_checked": bool(case.requirements),
             "id": case.id, "kind": case.kind, "question": case.question,
             "relevant_document_ids": case.relevant_document_ids,
             "retrieved_document_ids": retrieved_ids,
@@ -149,6 +163,8 @@ def evaluate_benchmark(corpus: Corpus, dataset: Dataset, top_k: int = 5) -> dict
         "schema_version": 1, "fixture_sha256": fingerprint, "configuration": configuration,
         "corpus": {"documents": len(corpus.documents), "chunks": len(chunks)},
         "summary": {
+            "answers_checked": sum(row["answer_checked"] for row in results),
+            "answer_failures": sum(bool(row["answer_failures"]) for row in results),
             "cases": len(results), "answerable_cases": len(answerable),
             "unsupported_cases": len(unsupported),
             "recall_at_k": sum(row["recall_at_k"] for row in answerable) / len(answerable),

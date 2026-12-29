@@ -31,7 +31,9 @@ The report includes category-level retrieval scores, ranked document/chunk IDs, 
 
 ## Known gaps are not hidden
 
-Both suites now reject all labelled unsupported examples. The latest change strengthens the loan, owner and backup-location baseline flags. The original two retrieval weaknesses remain. No questions, labels or retrieval thresholds changed.
+All 26 supported examples include `requirements`. For example, `{"retry": [["limit retries", "bound attempts"], ["timeout"]]}` requires one phrase from each group in the answer and in cited evidence from the specified retrieved document. Case and punctuation are normalized. A missing phrase or unsupported citation fails the CLI even when the retrieval baseline passes. Custom cases without requirements skip this check. Inspect `answers_checked` and `answer_failures` for coverage.
+
+These checks can miss contradictions or reject valid paraphrases. Both suites reject all 14 unsupported fixtures. The budget and provider examples rank fifth and second respectively.
 
 For a strict unsupported-question gate:
 
