@@ -9,6 +9,8 @@ Ingest a document, retrieve and rerank its chunks, return source citations, and 
 
 This demonstrates **production-oriented design decisions**, not a production-ready deployment. The default generator is an **excerpt explorer**. It copies passages and can include irrelevant text.
 
+For factual questions, [compare refusal settings](docs/refusal.md). With BM25 on 100 unsupported questions, local excerpts declined 4, the semantic reader declined 86 and a stricter reader declined 88. The stricter reader also lost one exact sourced answer on 100 supported questions.
+
 [Engineering review and verification limits](docs/engineering-review.md)
 
 ## Try it locally

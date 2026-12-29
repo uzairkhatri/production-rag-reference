@@ -92,3 +92,56 @@ def test_real_qa_provider(monkeypatch):
     hits = [hit("a", "The capital of France is Paris.")]
     assert model.generate("What is the capital of France?", hits, 20).text == "Paris"
     assert not model.generate("What is the capital of Greece?", hits, 20).used
+
+
+def test_margin_discards_weak_evidence_without_a_citation():
+    model = fake(lambda _, text: (2 if text == "Paris" else 3, text))
+    model.min_margin = 2
+    first = hit("a", "Paris")
+    second = hit("b", "London")
+    declined = model.generate("Where?", [first], 2)
+    assert not declined.used and declined.evidence_reason == "low_qa_margin"
+    assert model.generate("Where?", [first, second], 2).used == (second,)
+    assert not model.generate("Where?", [first, second], 1).used
+
+
+@pytest.mark.parametrize("margin", [-1, float("nan"), float("inf")])
+def test_invalid_qa_margin_fails_before_loading_files(margin):
+    with pytest.raises(ValueError, match="RAG_MIN_QA_MARGIN"):
+        SemanticGenerator("unused", margin)
+
+
+def test_calibration_never_uses_test_labels():
+    from scripts.refusal_eval import choose
+    good = dict(split="calibration", exact=1, negative=0, margin=4)
+    bad = dict(split="calibration", exact=0, negative=1, margin=2)
+    assert choose([good, bad]) == 2
+    with pytest.raises(ValueError):
+        choose([good, dict(bad, split="test")])
+    with pytest.raises(ValueError):
+        choose([bad])
+
+
+def test_published_refusal_counts():
+    import csv
+    from pathlib import Path
+    from scripts.refusal_eval import choose
+    with (Path(__file__).parents[1] / "evals/refusal.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == len({r["id"] for r in rows}) == 300
+    for r in rows:
+        for key in ("negative", "margin", "exact", "accepted", "local"):
+            r[key] = float(r[key])
+    calibration = [r for r in rows if r["split"] == "calibration"]
+    test = [r for r in rows if r["split"] == "test"]
+    assert len(calibration) == 100 and len(test) == 200
+    assert not {r["paragraph"] for r in calibration} & {r["paragraph"] for r in test}
+    threshold = choose(calibration)
+    assert threshold == 2
+    assert all(r["accepted"] == (r["margin"] > threshold) for r in rows)
+    pos = [r for r in test if not r["negative"]]
+    neg = [r for r in test if r["negative"]]
+    assert len(pos) == len(neg) == 100
+    assert sum(1 - r["accepted"] for r in neg) == 88
+    assert sum(r["accepted"] for r in pos) == 86
+    assert sum(r["exact"] * r["accepted"] for r in pos) == 71

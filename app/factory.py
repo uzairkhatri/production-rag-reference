@@ -10,7 +10,7 @@ def build_generator():
         if not directory:
             raise RuntimeError("RAG_QA_MODEL_DIR is required for model-backed generation")
         from .semantic import SemanticGenerator
-        qa = SemanticGenerator(directory)
+        qa = SemanticGenerator(directory, float(os.getenv("RAG_MIN_QA_MARGIN", "0")))
         if provider == "hybrid":
             from .hybrid import HybridGenerator
             return HybridGenerator(qa)

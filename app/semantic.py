@@ -1,6 +1,7 @@
 """Opt-in local RoBERTa QA. The default generator has no model dependencies."""
 from dataclasses import replace
 from pathlib import Path
+import math
 
 from .evidence import ABSTENTION
 from .generation import Generated
@@ -27,8 +28,14 @@ def best_span(context, encoding, starts, ends):
 
 
 class SemanticGenerator:
-    def __init__(self, directory):
+    min_margin = 0.0
+
+    def __init__(self, directory, min_margin=0.0):
+        if not math.isfinite(min_margin) or min_margin < 0:
+            raise ValueError("RAG_MIN_QA_MARGIN must be finite and nonnegative")
+        self.min_margin = min_margin
         import onnxruntime as ort
+        ort.disable_telemetry_events()
         from tokenizers import Tokenizer
 
         root = Path(directory)
@@ -76,4 +83,6 @@ class SemanticGenerator:
                 result = Generated(answer, (replace(hit, evidence_text=answer),), "semantic_span")
             elif not result.used:
                 result = Generated(ABSTENTION, (), "semantic_null")
+        if result.used and best_margin <= self.min_margin:
+            return Generated(ABSTENTION, (), "low_qa_margin")
         return result
