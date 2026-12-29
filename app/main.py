@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from .cost import BudgetExceeded
 from .models import DocumentIn, QueryIn, QueryOut
 from .service import ingest, query
 
@@ -14,4 +15,7 @@ def add_document(document: DocumentIn) -> dict[str,int|str]:
 
 @app.post("/query",response_model=QueryOut)
 def ask(payload: QueryIn) -> QueryOut:
-    return query(payload.question,payload.top_k)
+    try:
+        return query(payload.question, payload.top_k)
+    except BudgetExceeded as exc:
+        raise HTTPException(429, "Provider token budget exhausted", headers={"Retry-After": "60"}) from exc

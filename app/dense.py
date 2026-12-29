@@ -13,6 +13,7 @@ class Encoder:
     def __init__(self, directory, length):
         from tokenizers import Tokenizer
         import onnxruntime as ort
+        ort.disable_telemetry_events()
 
         path = Path(directory)
         self.tokenizer = Tokenizer.from_file(str(path / "tokenizer.json"))

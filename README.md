@@ -63,6 +63,10 @@ Explore the API at [localhost:8000/docs](http://127.0.0.1:8000/docs). If port 80
 
 See the [walkthrough](docs/demo.md) for individual requests and what each response proves.
 
+## Resilience under load
+
+[Reproduce the benchmark](docs/resilience.md) or inspect [the measurements](evals/resilience.json). Across 480 synthetic tenant queries after restart, p95 rose from 46 ms at 10 clients to 384 ms at 100 clients. A separate provider simulation tested retry limits, recovery and concurrent token reservations.
+
 ## Persistent tenant API
 
 [Run the authenticated API](docs/tenant.md) with embedded Qdrant, local MiniLM embeddings, separate tenant collections and OpenTelemetry. The Compose file starts this service on loopback. The original `app.main` demo remains unauthenticated and in memory.
