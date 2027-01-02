@@ -1,0 +1,522 @@
+{
+  "summary": [
+    {
+      "clients": 10,
+      "snapshots": false,
+      "mean_rps": 164.5,
+      "mean_p95_ms": 69.67
+    },
+    {
+      "clients": 10,
+      "snapshots": true,
+      "mean_rps": 301.22,
+      "mean_p95_ms": 40.08
+    },
+    {
+      "clients": 50,
+      "snapshots": false,
+      "mean_rps": 143.02,
+      "mean_p95_ms": 374.16
+    },
+    {
+      "clients": 50,
+      "snapshots": true,
+      "mean_rps": 266.11,
+      "mean_p95_ms": 204.69
+    },
+    {
+      "clients": 100,
+      "snapshots": false,
+      "mean_rps": 173.31,
+      "mean_p95_ms": 620.51
+    },
+    {
+      "clients": 100,
+      "snapshots": true,
+      "mean_rps": 298.59,
+      "mean_p95_ms": 335.61
+    }
+  ],
+  "runs": [
+    {
+      "snapshots": false,
+      "python": "3.12.16",
+      "packages": {
+        "onnxruntime": "1.32.0",
+        "openai": "2.54.0",
+        "qdrant-client": "1.21.0",
+        "httpx": "0.29.0"
+      },
+      "tenant": [
+        {
+          "clients": 10,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 30,
+          "verified": 30,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 30,
+          "success_rps": 160.75,
+          "p50_ms": 47.11,
+          "p95_ms": 75.99,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 50,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 150,
+          "verified": 150,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 150,
+          "success_rps": 139.06,
+          "p50_ms": 301.38,
+          "p95_ms": 359.63,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 100,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 300,
+          "verified": 300,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 300,
+          "success_rps": 209.35,
+          "p50_ms": 419.32,
+          "p95_ms": 493.45,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        }
+      ],
+      "provider": {
+        "scenarios": [
+          {
+            "fault": "timeout",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 495.92
+          },
+          {
+            "fault": "429",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 52.33
+          },
+          {
+            "fault": "503",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 52.32
+          },
+          {
+            "fault": "503",
+            "injected": 3,
+            "attempts": 3,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 153.09
+          },
+          {
+            "fault": "400",
+            "injected": 1,
+            "attempts": 1,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 1.27
+          }
+        ],
+        "concurrent_requests": 100,
+        "accepted": 10,
+        "blocked": 90,
+        "reservation_per_attempt": 296,
+        "limit": 2960,
+        "window_recovered": true,
+        "unreserved_retry_blocked": true
+      }
+    },
+    {
+      "snapshots": true,
+      "python": "3.12.16",
+      "packages": {
+        "onnxruntime": "1.32.0",
+        "openai": "2.54.0",
+        "qdrant-client": "1.21.0",
+        "httpx": "0.29.0"
+      },
+      "tenant": [
+        {
+          "clients": 10,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 30,
+          "verified": 30,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 30,
+          "success_rps": 252.99,
+          "p50_ms": 39.23,
+          "p95_ms": 44.87,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 50,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 150,
+          "verified": 150,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 150,
+          "success_rps": 260.87,
+          "p50_ms": 149.51,
+          "p95_ms": 216.11,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 100,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 300,
+          "verified": 300,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 300,
+          "success_rps": 276.38,
+          "p50_ms": 301.63,
+          "p95_ms": 350.35,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        }
+      ],
+      "provider": {
+        "scenarios": [
+          {
+            "fault": "timeout",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 497.15
+          },
+          {
+            "fault": "429",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 52.61
+          },
+          {
+            "fault": "503",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 52.48
+          },
+          {
+            "fault": "503",
+            "injected": 3,
+            "attempts": 3,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 154.02
+          },
+          {
+            "fault": "400",
+            "injected": 1,
+            "attempts": 1,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 2.48
+          }
+        ],
+        "concurrent_requests": 100,
+        "accepted": 10,
+        "blocked": 90,
+        "reservation_per_attempt": 296,
+        "limit": 2960,
+        "window_recovered": true,
+        "unreserved_retry_blocked": true
+      }
+    },
+    {
+      "snapshots": true,
+      "python": "3.12.16",
+      "packages": {
+        "onnxruntime": "1.32.0",
+        "openai": "2.54.0",
+        "qdrant-client": "1.21.0",
+        "httpx": "0.29.0"
+      },
+      "tenant": [
+        {
+          "clients": 10,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 30,
+          "verified": 30,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 30,
+          "success_rps": 349.45,
+          "p50_ms": 21.67,
+          "p95_ms": 35.29,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 50,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 150,
+          "verified": 150,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 150,
+          "success_rps": 271.34,
+          "p50_ms": 148.76,
+          "p95_ms": 193.28,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 100,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 300,
+          "verified": 300,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 300,
+          "success_rps": 320.79,
+          "p50_ms": 252.49,
+          "p95_ms": 320.86,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        }
+      ],
+      "provider": {
+        "scenarios": [
+          {
+            "fault": "timeout",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 735.17
+          },
+          {
+            "fault": "429",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 52.94
+          },
+          {
+            "fault": "503",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 53.28
+          },
+          {
+            "fault": "503",
+            "injected": 3,
+            "attempts": 3,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 154.39
+          },
+          {
+            "fault": "400",
+            "injected": 1,
+            "attempts": 1,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 1.71
+          }
+        ],
+        "concurrent_requests": 100,
+        "accepted": 10,
+        "blocked": 90,
+        "reservation_per_attempt": 296,
+        "limit": 2960,
+        "window_recovered": true,
+        "unreserved_retry_blocked": true
+      }
+    },
+    {
+      "snapshots": false,
+      "python": "3.12.16",
+      "packages": {
+        "onnxruntime": "1.32.0",
+        "openai": "2.54.0",
+        "qdrant-client": "1.21.0",
+        "httpx": "0.29.0"
+      },
+      "tenant": [
+        {
+          "clients": 10,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 30,
+          "verified": 30,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 30,
+          "success_rps": 168.25,
+          "p50_ms": 49.76,
+          "p95_ms": 63.35,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 50,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 150,
+          "verified": 150,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 150,
+          "success_rps": 146.98,
+          "p50_ms": 281.85,
+          "p95_ms": 388.7,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        },
+        {
+          "clients": 100,
+          "waves": 3,
+          "documents": 100,
+          "attempted": 300,
+          "verified": 300,
+          "errors": {},
+          "error_rate": 0.0,
+          "restart_verified": true,
+          "post_load_probes": 2,
+          "correct_top1": 300,
+          "success_rps": 137.27,
+          "p50_ms": 636.16,
+          "p95_ms": 747.57,
+          "persistent_counts": [
+            50,
+            50
+          ]
+        }
+      ],
+      "provider": {
+        "scenarios": [
+          {
+            "fault": "timeout",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 663.16
+          },
+          {
+            "fault": "429",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 52.94
+          },
+          {
+            "fault": "503",
+            "injected": 1,
+            "attempts": 2,
+            "failed": false,
+            "next_request_ok": true,
+            "elapsed_ms": 52.84
+          },
+          {
+            "fault": "503",
+            "injected": 3,
+            "attempts": 3,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 154.17
+          },
+          {
+            "fault": "400",
+            "injected": 1,
+            "attempts": 1,
+            "failed": true,
+            "next_request_ok": true,
+            "elapsed_ms": 3.01
+          }
+        ],
+        "concurrent_requests": 100,
+        "accepted": 10,
+        "blocked": 90,
+        "reservation_per_attempt": 296,
+        "limit": 2960,
+        "window_recovered": true,
+        "unreserved_retry_blocked": true
+      }
+    }
+  ]
+}

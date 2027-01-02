@@ -62,7 +62,8 @@ def create(*, encoder=None, generator=None, provider=None, dimensions=384):
 
     @asynccontextmanager
     async def lifespan(app):
-        index = TenantIndex(path, keys, encoder, dimensions)
+        index = TenantIndex(path, keys, encoder, dimensions,
+                            snapshots=os.getenv("RAG_SMALL_INDEX_SNAPSHOTS") == "1")
         app.state.index = index
         try:
             yield

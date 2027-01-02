@@ -83,7 +83,9 @@ def test_restart_and_shorten(setup):
             assert answer["citations"][0]["excerpt"] == expected
 
 
-def test_threaded_reads_and_writes(setup):
+@pytest.mark.parametrize("enabled", ["0", "1"])
+def test_threaded_reads_and_writes(setup, monkeypatch, enabled):
+    monkeypatch.setenv("RAG_SMALL_INDEX_SNAPSHOTS", enabled)
     factory, _ = setup
     with TestClient(factory()) as client:
         def operation(i):
@@ -177,3 +179,63 @@ def test_quota_shared_by_routes_and_scoped_by_tenant(setup, monkeypatch):
         assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
         assert client.get("/health").status_code == 200
         assert client.post("/query", json=QUESTION, headers=headers("blue")).status_code == 200
+
+
+def test_snapshot_refresh_and_fallback(setup, monkeypatch):
+    monkeypatch.setenv("RAG_SMALL_INDEX_SNAPSHOTS", "1")
+    factory, _ = setup
+    with TestClient(factory()) as client:
+        index = client.app.state.index
+
+        def put(tenant, text):
+            client.post("/documents", json=doc(text), headers=headers(tenant)).raise_for_status()
+
+        def read(tenant):
+            response = client.post("/query", json=QUESTION, headers=headers(tenant))
+            response.raise_for_status()
+            return response.json()["answer"]
+
+        put("red", "original")
+        put("blue", "private")
+        assert read("red") == "original"
+        assert read("blue") == "private"
+        blue = index.snapshots["rag_blue"]
+        with pytest.raises(ValueError):
+            blue[1][0, 0] = 2
+        put("red", "changed")
+        assert index.snapshots["rag_blue"] is blue
+        assert read("red") == "changed"
+        put("red", "long " * 240)
+        assert read("red").startswith("long")
+        assert index.snapshots["rag_red"] is None
+        put("red", "short")
+        assert read("red") == "short"
+        assert index.snapshots["rag_red"] is not None
+    with TestClient(factory()) as client:
+        assert read("red") == "short"
+        assert read("blue") == "private"
+
+
+def test_snapshot_order_capacity_and_large_collection(tmp_path):
+    from app.models import DocumentIn
+    from app.persistent import TenantIndex
+
+    class Encoder:
+        def embed(self, texts):
+            return [np.array([0., 1.]) if "second" in text else np.array([1., 0.])
+                    for text in texts]
+
+    index = TenantIndex(tmp_path / "data", list("abcde"), Encoder(), 2, snapshots=True)
+    try:
+        for tenant in "abcde":
+            for key in ("first", "second"):
+                index.ingest(tenant, DocumentIn(**dict(doc(tenant + key), id=key)))
+            assert index.search(tenant, "first", 1)[0].chunk.text == tenant + "first"
+            assert index.search(tenant, "second", 1)[0].chunk.text == tenant + "second"
+        assert list(index.snapshots) == ["rag_b", "rag_c", "rag_d", "rag_e"]
+        for i in range(127):
+            index.ingest("a", DocumentIn(**dict(doc("first"), id=str(i))))
+        assert index.search("a", "second", 1)[0].chunk.text == "asecond"
+        assert index.snapshots["rag_a"] is None
+    finally:
+        index.close()
