@@ -65,6 +65,8 @@ See the [walkthrough](docs/demo.md) for individual requests and what each respon
 
 ## Resilience under load
 
+[Compare the optional tenant snapshots](docs/snapshots.md). At 100 clients, mean throughput rose from 173 to 299 requests per second across two runs per setting on small, warmed collections.
+
 [Reproduce the benchmark](docs/resilience.md) or inspect [the measurements](evals/resilience.json). Across 480 synthetic tenant queries after restart, p95 rose from 46 ms at 10 clients to 384 ms at 100 clients. A separate provider simulation tested retry limits, recovery and concurrent token reservations.
 
 ## Persistent tenant API

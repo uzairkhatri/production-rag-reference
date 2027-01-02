@@ -8,6 +8,7 @@ services:
     environment:
       RAG_TENANT_FILE: /run/secrets/tenants
       RAG_STORAGE_PATH: /data/index
+      RAG_SMALL_INDEX_SNAPSHOTS: "${RAG_SMALL_INDEX_SNAPSHOTS:-0}"
       RAG_EMBED_DIR: /models/embed
       RAG_REQUESTS_PER_MINUTE: "${RAG_REQUESTS_PER_MINUTE:-600}"
       RAG_BURST: "${RAG_BURST:-100}"
